@@ -1,0 +1,422 @@
+<!doctype html><html><head></head><body><!DOCTYPE html>
+<html lang="uz">
+
+<head>
+	<meta charset="UTF-8" />
+	<title>Mizoj Testi</title>
+	<style>
+		body {
+			font-family: sans-serif;
+			max-width: 800px;
+			margin: auto;
+			padding: 30px;
+			background: #fdfdfd;
+		}
+
+		h1 {
+			color: #2980b9;
+		}
+
+		.question {
+			display: none;
+		}
+
+		.question.active {
+			display: block;
+		}
+
+		.step-indicator {
+			display: flex;
+			gap: 5px;
+			margin-bottom: 20px;
+			flex-wrap: wrap;
+		}
+
+		.step-indicator button {
+			width: 30px;
+			height: 30px;
+			border: 1px solid #ccc;
+			border-radius: 4px;
+			background: #ecf0f1;
+			cursor: pointer;
+		}
+
+		.step-indicator button.active {
+			background: #3498db;
+			color: white;
+		}
+
+		label.option-label {
+			display: block;
+			margin-left: 15px;
+			margin-bottom: 5px;
+			cursor: pointer;
+			padding: 5px;
+		}
+
+		label.option-label.selected {
+			background: #d0ebff;
+			border-radius: 5px;
+		}
+
+		button.next-btn {
+			margin-top: 20px;
+			padding: 10px 25px;
+			background: #3498db;
+			color: white;
+			border: none;
+			border-radius: 6px;
+			cursor: pointer;
+		}
+
+		#natija {
+			margin-top: 30px;
+			background: #fefefe;
+			padding: 20px;
+			border-radius: 10px;
+			border: 3px dashed #2c3e50;
+			box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+		}
+
+		#tools {
+			margin-top: 20px;
+			display: none;
+		}
+
+		#tools button {
+			margin-right: 10px;
+			padding: 8px 16px;
+			background: #2ecc71;
+			border: none;
+			color: white;
+			border-radius: 5px;
+			cursor: pointer;
+		}
+
+		#tools button:last-child {
+			background: #e74c3c;
+		}
+
+		#progressBar {
+			height: 8px;
+			background: #eee;
+			margin: 10px 0 20px;
+			border-radius: 4px;
+			overflow: hidden;
+		}
+
+		#bar {
+			height: 100%;
+			width: 0%;
+			background: #3498db;
+			transition: width 0.3s;
+		}
+	</style>
+</head>
+
+<body>
+	<h1>Mizojni aniqlash testi</h1>
+
+	<div id="progressBar">
+		<div id="bar"></div>
+	</div>
+	<div class="step-indicator" id="steps"></div>
+
+	<form id="mizojForm" novalidate>
+		<div id="questions"></div>
+		<button type="button" class="next-btn" id="nextBtn">Keyingi savol</button>
+		<button type="submit" class="next-btn" style="display:none">Natijani ko‘rish</button>
+	</form>
+
+	<div id="natija"></div>
+
+	<div id="tools">
+		<button onclick="downloadPDF()">PDF saqlash</button>
+		<button onclick="takeScreenshot()">Skrinshot olish</button>
+		<button onclick="location.reload()">Qaytadan boshlash</button>
+	</div>
+
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+	<script>
+		const totalQuestions = 15;
+    const questions = [
+  {
+    question: "Terini ushlab ko‘rganda",
+    options: [
+      { value: "A", label: "Issiq" },
+      { value: "B", label: "Sovuq" },
+      { value: "C", label: "Yumshoq" },
+      { value: "D", label: "Quruq  dagʻal" }
+    ]
+  },
+  {
+    question: "Tirnoq axvoli",
+    options: [
+      { value: "A", label: "Yumshoq" },
+      { value: "B", label: "Qattiq" },
+      { value: "C", label: "Yumshoq" },
+      { value: "D", label: "Quruq  uvaluvchan" }
+    ]
+  },
+  {
+    question: "Goʻsht va yogʻdan oshqozondagi belgi",
+    options: [
+      { value: "A", label: "Qizil goʻsht koʻp, moy va yogʻ kam" },
+      { value: "B", label: "Moy va yogʻ koʻp" },
+      { value: "C", label: "Qizil goʻsht koʻp" },
+      { value: "D", label: "Qizil goʻsht va yogʻ kam" }
+    ]
+  },
+  {
+    question: "Moʻylardan olingan alomat",
+    options: [
+      { value: "A", label: "Qora, qizil, tez oʻsadi, qalin dagʻal, jingalak" },
+      { value: "B", label: "Sargʻich, ochrang, oq rang, sekin oʻsadi, ingichka yoziq" },
+      { value: "C", label: "Och rang, qora, sekin oʻsadi, ingichka yoziq" },
+      { value: "D", label: "Oq rang, tez oʻsadi, qalin degel, jingalak" }
+    ]
+  },
+  {
+    question: "Badanning rangi",
+    options: [
+      { value: "A", label: "Qizil, sariq" },
+      { value: "B", label: "Oq rang, rangi xiraligi, baqlajon, qoʻrgʻoshin rang" },
+      { value: "C", label: "Qizil, oq, yashil rang" },
+      { value: "D", label: "Sariq, baqlajon, qoʻrgʻoshin rang" }
+    ]
+  },
+  {
+    question: "Tilning rangidan olingan belgi",
+    options: [
+      { value: "A", label: "Qizil, sariq" },
+      { value: "B", label: "Oqimtir, oq" },
+      { value: "C", label: "Qizil, oq" },
+      { value: "D", label: "Sariq, quruq" }
+    ]
+  },
+  {
+    question: "A'zolarning tuzilishidan",
+    options: [
+      { value: "A", label: "Keng koʻkrak, qoʻl oyoqning kattaligi, vena tomirining yoʻgʻonligi" },
+      { value: "B", label: "Teskarisi" },
+      { value: "C", label: "Teskarisi" },
+      { value: "D", label: "Teskarisi" }
+    ]
+  },
+  {
+    question: "Terining yaltirashi",
+    options: [
+      { value: "A", label: "Burun, xiqildan boʻgʻinlar-ning boʻrtib chiqganligi, terining qovjiraganligi" },
+      { value: "B", label: "Teskarisi" },
+      { value: "C", label: "Teskarisi" },
+      { value: "D", label: "Teskarisi" }
+    ]
+  },
+  {
+    question: "A'zolarning ta'sirini qabul qilish, tezlikda",
+    options: [
+      { value: "A", label: "Badan sovuqni sezadi, ya'ni sovuqqa chidamsiz lekin tez qiziydi. Yozda oʻzini yaxshi sezadi" },
+      { value: "B", label: "Sovuqqa chidamli  lekin sekin qiziydi, issiqqa chidamsiz, qishda oʻzini yaxshi sezadi" },
+      { value: "C", label: "Issiqda koʻp terlaydi, baxorda oʻzini yaxshi sezadi" },
+      { value: "D", label: "Kam terlaydi, kuzda oʻzini yaxshi sezadi" }
+    ]
+  },
+  {
+    question: "Uyqu va uygʻoqlik",
+    options: [
+      { value: "A", label: "Moʻ'tadil" },
+      { value: "B", label: "Uyqu koʻp" },
+      { value: "C", label: "Uyqu koʻp" },
+      { value: "D", label: "Uyqu kam" }
+    ]
+  },
+  {
+    question: "A'zolarning ishlaridan olingan alomat",
+    options: [
+      { value: "A", label: "Gavda, tish, moʻy tez oʻsadi. Kuchli keskin ovoz, nutqning tezligi, ravonligi, gʻazablanish, xarakat va koʻz ochib yumushlik tezligi." },
+      { value: "B", label: "Teskarisi, sust, kuchsiz, teskari" },
+      { value: "C", label: "Teskarisi" },
+      { value: "D", label: "Teskarisi" }
+    ]
+  },
+  {
+    question: "Gavdaning chiqindilaridan olingan belgilar",
+    options: [
+      { value: "A", label: "Najas siydik terining issiq, oʻtkir xidli rangi" },
+      { value: "B", label: "Teskari" },
+      { value: "C", label: "Teskari" },
+      { value: "D", label: "Teskari" }
+    ]
+  },
+  {
+    question: "Nafsoniy quvvatlardan olingan belgi",
+options: [
+      { value: "A", label: "Kuchli gʻazab, serzarda, zukkoklik, tushunmovchilik, yaxshi fikr, botirlik, surbetlik, dadillik, qattiq koʻngillilik, xursandlik" },
+      { value: "B", label: "Teskarisi" },
+      { value: "C", label: "Tushkunlilik" },
+      { value: "D", label: "Ta'sirlar tez yoʻqoladi, gʻazab, xislat, zexnning barqarorligi" }
+    ]
+  },
+  {
+    question: "Tush koʻrish",
+    options: [
+      { value: "A", label: "Olov, oftob" },
+      { value: "B", label: "Muzlatganda, sovun suvga botayotganda" },
+      { value: "C", label: "Yomgʻir qorning suvi koʻringanda" },
+      { value: "D", label: "Qora rangli tush, sariq rang tushlar koʻrganda" }
+    ]
+  },
+  {
+    question: "Ogʻiz boʻshligʻi soʻlak va ta'm bilish",
+    options: [
+      { value: "A", label: "Ogʻiz boʻshligʻi, milklar qizil, soʻlak koʻp, shirin ta'm" },
+      { value: "B", label: "Ogʻiz boʻshligʻi, milklar oqimtir, soʻlak koʻp, bemaza ta'm" },
+      { value: "C", label: "Milk oq, qizil, soʻlak koʻp" },
+      { value: "D", label: "Milklar sargʻish, qoramtir, soʻlak kam, tashnalik" }
+    ]
+  },
+  {
+    question: "Istimol qilinadigan ovqatlardan",
+    options: [
+      { value: "A", label: "Issiq, quyuq oʻtkir ovqatlarni xoxlaydi" },
+      { value: "B", label: "Sovuq, suyuq ovqatlar" },
+      { value: "C", label: "Suyuq avqatlar" },
+      { value: "D", label: "Achchiq ta'm, quruq, achchiq oʻtkir ovqatni xoxlaydi" }
+    ]
+  }
+];
+
+    const questionsContainer = document.getElementById("questions");
+    const stepsContainer = document.getElementById("steps");
+
+    for (let i = 0; i < totalQuestions; i++) {
+      const div = document.createElement("div");
+      div.className = "question";
+      div.id = `q${i + 1}`;
+      div.innerHTML = `<p>${questions[i].question}</p>` +
+        questions[i].options.map(opt =>
+          `<label class="option-label"><input type="radio" name="q${i + 1}" value="${opt.value}"> <span>${opt.label}</span></label>`
+        ).join("");
+      questionsContainer.appendChild(div);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = i + 1;
+      btn.addEventListener("click", () => showQuestion(i));
+      stepsContainer.appendChild(btn);
+    }
+
+    let currentQuestion = 0;
+
+    function showQuestion(index) {
+      document.querySelectorAll(".question").forEach(q => q.classList.remove("active"));
+      document.querySelectorAll(".step-indicator button").forEach(b => b.classList.remove("active"));
+      document.getElementById(`q${index + 1}`).classList.add("active");
+      stepsContainer.children[index].classList.add("active");
+      currentQuestion = index;
+      document.getElementById("nextBtn").style.display = index < totalQuestions - 1 ? "inline-block" : "none";
+      document.querySelector("form button[type='submit']").style.display = index === totalQuestions - 1 ? "inline-block" : "none";
+      updateProgressBar();
+    }
+
+    function updateProgressBar() {
+      const progress = ((currentQuestion + 1) / totalQuestions) * 100;
+      document.getElementById("bar").style.width = `${progress}%`;
+    }
+
+    showQuestion(0);
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      const currentAnswer = document.querySelector(`input[name="q${currentQuestion + 1}"]:checked`);
+      if (!currentAnswer) {
+        alert("Iltimos, ushbu savolga javob bering.");
+        return;
+      }
+      if (currentQuestion < totalQuestions - 1) {
+        showQuestion(++currentQuestion);
+      }
+    });
+
+    document.getElementById("mizojForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const counts = { A: 0, B: 0, C: 0, D: 0 };
+
+      for (let i = 1; i <= totalQuestions; i++) {
+        const answer = document.querySelector(`input[name="q${i}"]:checked`);
+        if (answer && counts.hasOwnProperty(answer.value)) {
+          counts[answer.value]++;
+        }
+      }
+
+      let topType = null;
+      let topCount = 0;
+      for (let key in counts) {
+        if (counts[key] > topCount) {
+          topType = key;
+          topCount = counts[key];
+        }
+      }
+
+      const percent = Math.round((topCount / totalQuestions) * 100);
+      const now = new Date();
+      const timestamp = now.toLocaleString('uz-UZ');
+
+      let description = "";
+      if (topType === "A") {
+        description = "Sizning mizojingiz <strong>issiq va ho‘l mizoj</strong> – kuchli, tez harakatlanadigan, g‘azabli tabiat.";
+      } else if (topType === "B") {
+        description = "Sizning mizojingiz <strong>sovuq va ho‘l mizoj</strong> – sokin, barqaror, hissiyotlarga boy.";
+      } else if (topType === "C") {
+        description = "Sizning mizojingiz <strong>issiq va quruq mizoj</strong> – tezkor, ziyrak, jasur, lekin ba’zan asabiy.";
+      } else if (topType === "D") {
+        description = "Sizning mizojingiz <strong>sovuq va quruq mizoj</strong> – kamharakat, chuqur fikrlovchi, jiddiy shaxs.";
+      } else {
+        description = "Iltimos, barcha savollarga javob bering.";
+      }
+
+      document.getElementById("natija").innerHTML = `
+        <h3>Natija:</h3>
+        <p><strong>Sizning mizojingiz:</strong> ${percent}% aniqlikda</p>
+        <p>${description}</p>
+        <p><em>Sana: ${timestamp}</em></p>
+      `;
+      document.getElementById("tools").style.display = "block";
+    });
+
+    document.addEventListener("change", function (e) {
+      if (e.target.matches('input[type="radio"]')) {
+        const groupName = e.target.name;
+        document.querySelectorAll(`input[name="${groupName}"]`).forEach(r => {
+          r.parentElement.classList.remove("selected");
+        });
+        e.target.parentElement.classList.add("selected");
+      }
+    });
+
+    function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      html2canvas(document.getElementById("natija")).then(canvas => {
+        const imgData = canvas.toDataURL("image/png");
+        const pdf = new jsPDF();
+        const imgProps = pdf.getImageProperties(imgData);
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+        pdf.save("mizoj-natija.pdf");
+      });
+    }
+
+    function takeScreenshot() {
+      html2canvas(document.getElementById("natija")).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'natija-skrinshot.png';
+        link.href = canvas.toDataURL();
+        link.click();
+      });
+    }
+	</script>
+</body>
+
+</html></body><html>
